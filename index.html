@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 RoK 54 m² · LGH 1104 · Furniture planner</title>
+<style>
+  :root{
+    --bg:#f6f5f2; --panel:#ffffff; --ink:#1f2328; --muted:#6b7280;
+    --line:#d8d4cc; --accent:#3f6b8a; --accent-soft:#e7eef3; --warn:#c0442f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); font-size:14px; line-height:1.45;
+  }
+  header{
+    padding:14px 20px; border-bottom:1px solid var(--line); background:var(--panel);
+    display:flex; align-items:baseline; gap:14px; flex-wrap:wrap;
+  }
+  header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.01em}
+  header .sub{font-size:12.5px;color:var(--muted)}
+  .app{display:grid; grid-template-columns:236px minmax(0,1fr) 250px; gap:14px; padding:14px; align-items:start}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px}
+  .panel h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+  .scroll{max-height:calc(100vh - 190px); overflow:auto}
+  .cat-group{margin-bottom:12px}
+  .cat-group > .gname{font-size:11px;font-weight:600;color:var(--muted);margin:0 0 5px;text-transform:uppercase;letter-spacing:.05em}
+  button.item{
+    display:flex; justify-content:space-between; align-items:center; gap:6px; width:100%;
+    text-align:left; background:#fff; border:1px solid var(--line); border-radius:7px;
+    padding:5px 8px; margin-bottom:4px; cursor:pointer; font:inherit; font-size:12.5px; color:var(--ink);
+  }
+  button.item:hover{border-color:var(--accent); background:var(--accent-soft)}
+  button.item .dim{color:var(--muted); font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .swatch{width:9px;height:9px;border-radius:2px;flex:0 0 auto;border:1px solid rgba(0,0,0,.15)}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .btn{
+    background:#fff;border:1px solid var(--line);border-radius:7px;padding:5px 10px;
+    cursor:pointer;font:inherit;font-size:12.5px;color:var(--ink)
+  }
+  .btn:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.danger:hover{border-color:var(--warn);background:#fbeeeb;color:var(--warn)}
+  .btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+  .stage{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  svg#plan{width:100%;height:auto;display:block;touch-action:none;user-select:none}
+  .field{display:flex;align-items:center;gap:6px;margin-bottom:7px}
+  .field label{font-size:12px;color:var(--muted);width:58px;flex:0 0 auto}
+  .field input[type=number],.field input[type=text]{
+    width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;font-size:12.5px
+  }
+  .field input[type=range]{width:100%}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin:10px 0 0}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend i{width:14px;height:11px;border-radius:2px;display:inline-block}
+  .k-wall{background:#2b2f34}
+  .k-fix{background:repeating-linear-gradient(45deg,#e8e5de,#e8e5de 2px,#b3aca0 2px,#b3aca0 3px);border:1px solid #8f8a80}
+  .k-free{background:#c9d9e8;border:1px solid #7d8792}
+  .k-bad{background:#fff;border:2px solid #c0442f}
+  .hint{font-size:11.5px;color:var(--muted);margin:8px 0 0}
+  .hint b{color:var(--ink);font-weight:600}
+  .empty{font-size:12.5px;color:var(--muted);padding:6px 0}
+  .badge{display:inline-block;padding:1px 6px;border-radius:20px;background:var(--accent-soft);color:var(--accent);font-size:11px}
+  .badge.warn{background:#fbeeeb;color:var(--warn)}
+  table.areas{width:100%;border-collapse:collapse;font-size:12px}
+  table.areas td{padding:2px 0;color:var(--muted)}
+  table.areas td:last-child{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+  details summary{cursor:pointer;font-size:12px;color:var(--muted);margin-top:8px}
+  details p, details ul{font-size:11.5px;color:var(--muted)}
+  details ul{padding-left:16px;margin:6px 0}
+  textarea{width:100%;height:90px;border:1px solid var(--line);border-radius:6px;font:inherit;font-size:11px;padding:6px}
+  /* zoom + scrollable plan */
+  #planWrap{overflow:auto;-webkit-overflow-scrolling:touch}
+  svg#plan{width:calc(100% * var(--zoom,1)); min-width:calc(100% * var(--zoom,1))}
+  #gItems > g{touch-action:none}
+  .zoomer{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+  .zoomer .btn{padding:4px 10px;font-size:15px;line-height:1}
+  #zLbl{min-width:42px;text-align:center;font-variant-numeric:tabular-nums}
+
+  /* image overlay */
+  #overlay{position:fixed;inset:0;background:rgba(20,22,25,.6);display:none;
+           align-items:center;justify-content:center;padding:16px;z-index:50}
+  #overlay.on{display:flex}
+  #overlay .sheet{background:#fff;border-radius:12px;padding:14px;max-width:min(94vw,1000px);
+                  max-height:92vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+  #overlay img{width:100%;height:auto;border:1px solid var(--line);border-radius:6px;display:block}
+  #overlay p{font-size:12.5px;color:var(--muted);margin:10px 0}
+  a.btn{text-decoration:none;display:inline-block}
+
+  @media (max-width:1100px){
+    .app{grid-template-columns:1fr; gap:10px; padding:10px}
+    .scroll{max-height:none}
+    main.stage{order:-1}
+    .btn, button.item, label.btn{min-height:38px}
+    .toolbar{gap:5px}
+    header{padding:11px 14px}
+    header h1{font-size:15px}
+    header .sub{font-size:11.5px}
+    .legend{gap:10px}
+  }
+  @media (max-width:560px){
+    .toolbar .btn{flex:1 1 auto}
+    .zoomer{flex:1 1 100%;justify-content:center}
+  }
+
+  @media print{
+    header, aside, .toolbar, .legend, .hint, #overlay{display:none !important}
+    .app{display:block;padding:0}
+    .stage{border:none;padding:0}
+    #planWrap{overflow:visible}
+    svg#plan{width:100% !important;min-width:0 !important}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>2 RoK · 54 m² · LGH 1104</h1>
+  <span class="sub">Interactive furniture planner · everything drawn to scale (1 unit = 1 cm)</span>
+</header>
+
+<div class="app">
+
+  <!-- ============ CATALOG ============ -->
+  <aside class="panel">
+    <h2>Add furniture</h2>
+    <div class="scroll" id="catalog"></div>
+    <details>
+      <summary>Custom size</summary>
+      <div class="field"><label>Name</label><input type="text" id="cName" value="Custom" /></div>
+      <div class="field"><label>Width</label><input type="number" id="cW" value="100" min="10" max="500" step="5" /></div>
+      <div class="field"><label>Depth</label><input type="number" id="cD" value="60" min="10" max="500" step="5" /></div>
+      <button class="btn primary" id="cAdd" style="width:100%">Add custom piece</button>
+    </details>
+  </aside>
+
+  <!-- ============ PLAN ============ -->
+  <main class="stage">
+    <div class="toolbar">
+      <button class="btn" id="tGrid" aria-pressed="true">Grid</button>
+      <button class="btn" id="tFix" aria-pressed="true">Show built-ins</button>
+      <button class="btn" id="tDim" aria-pressed="true">Dimensions</button>
+      <button class="btn" id="tSnap" aria-pressed="true">Snap 5 cm</button>
+      <span style="flex:1"></span>
+      <button class="btn" id="pEmpty">Empty</button>
+      <button class="btn" id="pA">Layout A</button>
+      <button class="btn" id="pB">Layout B</button>
+      <span class="zoomer">
+        <button class="btn" id="zOut" title="Zoom out">−</button>
+        <span id="zLbl">100%</span>
+        <button class="btn" id="zIn" title="Zoom in">+</button>
+      </span>
+      <button class="btn primary" id="dl">Save image</button>
+      <button class="btn" id="pr">Print / PDF</button>
+    </div>
+    <div id="planWrap">
+      <svg id="plan" viewBox="-80 -80 1160 730" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Floor plan"></svg>
+    </div>
+    <p class="legend">
+      <span><i class="k-wall"></i>Structure - walls, windows, doors</span>
+      <span><i class="k-fix"></i>Fixed built-ins - cannot be moved</span>
+      <span><i class="k-free"></i>Your furniture - drag anywhere</span>
+      <span><i class="k-bad"></i>Does not fit</span>
+    </p>
+    <p class="hint">
+      <b>Drag</b> a piece to move it, <b>tap or click</b> to select it, then use the panel to rotate and resize.
+      On a keyboard: <b>R</b> rotates 90°, <b>arrow keys</b> nudge, <b>Delete</b> removes,
+      <b>Ctrl/Cmd+D</b> duplicates. Pieces turn <span style="color:var(--warn)">red</span> when
+      they hit a wall, a built-in or the outer envelope.
+    </p>
+  </main>
+
+  <!-- ============ INSPECTOR ============ -->
+  <aside class="panel">
+    <h2>Selected piece</h2>
+    <div id="inspector"><p class="empty">Nothing selected. Add a piece from the left, or click one on the plan.</p></div>
+
+    <h2 style="margin-top:16px">Room areas</h2>
+    <table class="areas" id="areas"></table>
+
+    <details>
+      <summary>What is fixed (your red marks)</summary>
+      <ul>
+        <li><b>Kitchen run</b> - fridge/freezer, hob, dishwasher, sink, 60 cm deep along the south wall</li>
+        <li><b>Wardrobe run</b> - 4×G + 2×L between living room and bedroom, 60 cm deep</li>
+        <li><b>Hall</b> - services shaft, ST cupboard, G wardrobe, hat shelf</li>
+        <li><b>Bathroom</b> - shower with screen, basin, WC, washer and dryer along the east wall</li>
+      </ul>
+      <p>These block furniture even when hidden, so a piece that overlaps one always turns red.</p>
+    </details>
+
+    <details>
+      <summary>Clearances worth respecting</summary>
+      <ul>
+        <li>Main walkway: <b>90 cm</b> (70 cm minimum)</li>
+        <li>In front of kitchen counter: <b>120 cm</b></li>
+        <li>Pulled-out dining chair: <b>75-90 cm</b> behind the table edge</li>
+        <li>Sofa to coffee table: <b>40-45 cm</b></li>
+        <li>Side of bed to wall/wardrobe: <b>70 cm</b></li>
+        <li>In front of a wardrobe door: <b>90 cm</b></li>
+      </ul>
+    </details>
+
+    <h2 style="margin-top:16px">Keep this layout</h2>
+    <button class="btn primary" id="shLink" style="width:100%">Copy a link to this layout</button>
+    <p class="hint" id="shMsg">The link carries the whole arrangement. Bookmark it, or send it to
+      someone and they open exactly what you see.</p>
+    <details>
+      <summary>Other ways to save</summary>
+      <div class="row" style="margin-top:6px">
+        <button class="btn" id="ioFile">Save as file</button>
+        <label class="btn" for="ioPick" style="margin:0">Open a file</label>
+        <input type="file" id="ioPick" accept=".json,application/json" style="display:none">
+      </div>
+      <p>Or copy the code below and paste it back in later.</p>
+      <textarea id="io"></textarea>
+      <div class="row" style="margin-top:6px">
+        <button class="btn" id="ioSave">Copy current</button>
+        <button class="btn" id="ioLoad">Load pasted</button>
+      </div>
+    </details>
+
+    <p class="hint" style="margin-top:12px">
+      Reconstructed from the 2020-02-17 drawing using its 0-5 m scale bar, with the built-ins re-measured
+      from your red markings. Room sizes are within a few centimetres of the drawing, but measure anything
+      critical against the real walls before you buy.
+    </p>
+  </aside>
+</div>
+
+<div id="overlay">
+  <div class="sheet">
+    <img id="outImg" alt="Floor plan layout">
+    <p id="outHint">On a phone: <b>press and hold</b> the picture, then choose Save to photos.
+      On a computer: right-click it, or use the download button.</p>
+    <div class="row">
+      <a class="btn primary" id="outDl" download="lgh1104-layout.png">Download</a>
+      <button class="btn" id="outClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ---------------------------------------------------------------
+   GEOMETRY  (all values in centimetres, origin = inner top-left)
+   Interior envelope 975 x 545 cm, scaled off the drawing's 5 m bar.
+----------------------------------------------------------------*/
+const W = 975, H = 545, EXT = 25;   // interior width, depth, exterior wall thickness
+
+const WALLS = [                                    // interior partitions
+  {x:396, y:0,   w:10,  h:395},                    // open plan | closets+bedroom
+  {x:396, y:495, w:10,  h:50},                     // ...below the hall opening
+  {x:466, y:375, w:14,  h:10},                     // bedroom south wall (left of door)
+  {x:570, y:375, w:230, h:10},                     // bedroom south wall (right of door)
+  {x:800, y:0,   w:10,  h:385},                    // bedroom | bathroom
+  {x:810, y:385, w:15,  h:10},                     // bathroom south wall
+  {x:905, y:385, w:70,  h:10}
+];
+
+/* Built-ins circled in red on Betty's markup: these are fixed and cannot move.
+   Positions re-measured off the marked-up drawing. */
+const FIX = [
+  // kitchen run, south wall of the open plan
+  {x:0,   y:485, w:396, h:60,  t:'counter', l:''},
+  {x:0,   y:485, w:80,  h:60,  t:'appl',    l:'K/F'},
+  {x:200, y:485, w:60,  h:60,  t:'appl',    l:'DM'},
+  // wardrobe run between living room and bedroom
+  {x:406, y:15,  w:60,  h:340, t:'closet',  l:'', slots:['G','G','G','G','L','L']},
+  // hall: services shaft, cleaning cupboard, wardrobe, hat shelf
+  {x:406, y:485, w:99,  h:60,  t:'shaft',   l:'SCHAKT'},
+  {x:508, y:485, w:60,  h:60,  t:'closet',  l:'ST'},
+  {x:568, y:485, w:60,  h:60,  t:'closet',  l:'G'},
+  {x:630, y:515, w:70,  h:30,  t:'closet',  l:'HYLLA'},
+  // bathroom: shower in the far right corner, then basin, WC, washer, dryer down the east wall
+  {x:885, y:0,   w:90,  h:90,  t:'wet',     l:'DUSCH'},
+  {x:915, y:105, w:60,  h:50,  t:'wet',     l:''},
+  {x:905, y:175, w:70,  h:40,  t:'wet',     l:'WC'},
+  {x:915, y:245, w:60,  h:60,  t:'appl',    l:'TM'},
+  {x:915, y:310, w:60,  h:60,  t:'appl',    l:'TT'}
+];
+
+const ROOMS = [
+  {n:'KÖK / VARDAGSRUM', e:'kitchen + living', x:0,   y:0,   w:396, h:545},
+  {n:'SOVRUM',           e:'bedroom',          x:466, y:0,   w:334, h:375},
+  {n:'WC / DUSCH',       e:'bath',             x:810, y:0,   w:165, h:385},
+  {n:'ENTRÉ',            e:'hall',             x:466, y:385, w:344, h:160}
+];
+
+const WINDOWS = [
+  {s:'N', a:150, b:275}, {s:'N', a:504, b:690}, {s:'N', a:817, b:880}, {s:'W', a:150, b:300}
+];
+
+// doors: explicit hinge geometry so the arcs are correct
+const DOORS = [
+  {cut:{x:-EXT, y:350, w:EXT, h:100}, leaf:'M 0 450 L 100 450',   arc:'M 0 350 A 100 100 0 0 1 100 450'},   // patio, west wall
+  {cut:{x:880, y:H,   w:90,  h:EXT},  leaf:'M 880 545 L 880 455', arc:'M 970 545 A 90 90 0 0 0 880 455'},   // entrance, south wall
+  {cut:null, leaf:'M 480 375 L 480 285', arc:'M 570 375 A 90 90 0 0 0 480 285'},                            // bedroom
+  {cut:null, leaf:'M 905 395 L 905 475', arc:'M 825 395 A 80 80 0 0 0 905 475'}                             // bathroom
+];
+
+/* ---------------------------------------------------------------
+   FURNITURE CATALOGUE  [name, width, depth, shape?]
+----------------------------------------------------------------*/
+const CATALOG = [
+  {g:'Living room', c:'#c9d9e8', items:[
+    ['Sofa 3-seat',220,90],['Sofa 2-seat',165,90],['Corner sofa',250,180],['Armchair',80,85],
+    ['Coffee table',110,60],['Side table',45,45,'round'],['TV bench',180,40],
+    ['Bookshelf',80,30],['Tall shelf',60,35],['Floor lamp',35,35,'round'],['Plant',50,50,'round']
+  ]},
+  {g:'Rugs', c:'#e8ded0', items:[
+    ['Rug 200x300',200,300],['Rug 160x230',160,230],['Rug 133x195',133,195]
+  ]},
+  {g:'Dining', c:'#d7e4d2', items:[
+    ['Table 4 seats',120,80],['Table 6 seats',180,90],['Round table Ø110',110,110,'round'],
+    ['Chair',45,50],['Bar stool',38,38,'round']
+  ]},
+  {g:'Bedroom', c:'#e2d6e6', items:[
+    ['Bed 180x200',180,200],['Bed 160x200',160,200],['Bed 140x200',140,200],['Bed 90x200',90,200],
+    ['Nightstand',40,40],['Dresser',100,45],['Wardrobe',100,60],['Desk',120,60],['Desk chair',55,55]
+  ]},
+  {g:'Storage & misc', c:'#e9dcc6', items:[
+    ['Sideboard',160,40],['Shoe cabinet',80,30],['Bench',100,40],['Chest',60,40],
+    ['Laundry basket',40,40,'round'],['Stroller',110,60],['Bike',180,45]
+  ]}
+];
+const COLOR = {};
+CATALOG.forEach(g => g.items.forEach(i => COLOR[i[0]] = g.c));
+
+/* ---------------------------------------------------------------
+   STATE
+----------------------------------------------------------------*/
+let items = [];
+let seq = 1;
+let selected = null;
+const opt = {grid:true, fix:true, dim:true, snap:true};
+
+const svg = document.getElementById('plan');
+const SVGNS = 'http://www.w3.org/2000/svg';
+
+function el(tag, attrs, parent){
+  const n = document.createElementNS(SVGNS, tag);
+  for(const k in attrs) n.setAttribute(k, attrs[k]);
+  if(parent) parent.appendChild(n);
+  return n;
+}
+
+/* ---------------------------------------------------------------
+   STATIC PLAN
+----------------------------------------------------------------*/
+function drawPlan(){
+  svg.textContent = '';
+
+  const gGrid  = el('g', {id:'gGrid'}, svg);
+  const gRoom  = el('g', {id:'gRoom'}, svg);
+  const gWall  = el('g', {id:'gWall'}, svg);
+  const gOpen  = el('g', {id:'gOpen'}, svg);
+  const gFix   = el('g', {id:'gFix'}, svg);
+  const gLabel = el('g', {id:'gLabel'}, svg);
+  el('g', {id:'gItems'}, svg);
+  const gDim   = el('g', {id:'gDim'}, svg);
+
+  // floor
+  el('rect', {x:0, y:0, width:W, height:H, fill:'#fdfcfa'}, gRoom);
+
+  // 50 cm grid
+  for(let x=0; x<=W; x+=50)
+    el('line', {x1:x, y1:0, x2:x, y2:H, stroke:'#e3ded4', 'stroke-width':x%100?0.9:1.6}, gGrid);
+  for(let y=0; y<=H; y+=50)
+    el('line', {x1:0, y1:y, x2:W, y2:y, stroke:'#e3ded4', 'stroke-width':y%100?0.9:1.6}, gGrid);
+
+  // exterior walls
+  const wallStyle = {fill:'#2b2f34'};
+  el('rect', Object.assign({x:-EXT, y:-EXT, width:W+2*EXT, height:EXT}, wallStyle), gWall);
+  el('rect', Object.assign({x:-EXT, y:H,    width:W+2*EXT, height:EXT}, wallStyle), gWall);
+  el('rect', Object.assign({x:-EXT, y:0,    width:EXT,     height:H},   wallStyle), gWall);
+  el('rect', Object.assign({x:W,    y:0,    width:EXT,     height:H},   wallStyle), gWall);
+  WALLS.forEach(w => el('rect', Object.assign({}, w, {x:w.x, y:w.y, width:w.w, height:w.h, fill:'#2b2f34'}), gWall));
+  // strip the shorthand attrs that aren't valid SVG
+  gWall.querySelectorAll('rect').forEach(r => {r.removeAttribute('w'); r.removeAttribute('h');});
+
+  // windows
+  WINDOWS.forEach(o => {
+    let r;
+    if(o.s === 'N') r = {x:o.a, y:-EXT, width:o.b-o.a, height:EXT};
+    else            r = {x:-EXT, y:o.a, width:EXT, height:o.b-o.a};
+    el('rect', Object.assign({}, r, {fill:'#fdfcfa', stroke:'#2b2f34', 'stroke-width':1.5}), gOpen);
+    if(o.s === 'N') el('line', {x1:o.a, y1:-EXT/2, x2:o.b, y2:-EXT/2, stroke:'#2b2f34', 'stroke-width':2.5}, gOpen);
+    else            el('line', {x1:-EXT/2, y1:o.a, x2:-EXT/2, y2:o.b, stroke:'#2b2f34', 'stroke-width':2.5}, gOpen);
+  });
+
+  // doors
+  DOORS.forEach(d => {
+    if(d.cut) el('rect', {x:d.cut.x, y:d.cut.y, width:d.cut.w, height:d.cut.h, fill:'#fdfcfa'}, gOpen);
+    el('path', {d:d.arc,  fill:'none', stroke:'#9aa1a8', 'stroke-width':1.5, 'stroke-dasharray':'6 5'}, gOpen);
+    el('path', {d:d.leaf, fill:'none', stroke:'#2b2f34', 'stroke-width':4}, gOpen);
+  });
+
+  // diagonal hatch marking everything that is fixed
+  const defs = el('defs', {}, svg);
+  const pat = el('pattern', {id:'hatch', width:14, height:14, patternUnits:'userSpaceOnUse',
+                             patternTransform:'rotate(45)'}, defs);
+  el('line', {x1:0, y1:0, x2:0, y2:14, stroke:'#b3aca0', 'stroke-width':1.6}, pat);
+
+  // built-in fittings
+  const fillOf = {counter:'#eae6dd', appl:'#e2ded3', closet:'#e8e5de', wet:'#dfe9ee', shaft:'#ded9cf'};
+  FIX.forEach(f => {
+    el('rect', {x:f.x, y:f.y, width:f.w, height:f.h, fill:fillOf[f.t] || '#eee',
+                stroke:'#8f8a80', 'stroke-width':1.8}, gFix);
+    el('rect', {x:f.x, y:f.y, width:f.w, height:f.h, fill:'url(#hatch)',
+                opacity:0.5, stroke:'none'}, gFix);
+    if(f.slots){
+      const n = f.slots.length, hh = f.h/n;
+      f.slots.forEach((s,i) => {
+        el('rect', {x:f.x, y:f.y+i*hh, width:f.w, height:hh, fill:'none', stroke:'#a9a49a', 'stroke-width':1.2}, gFix);
+        el('text', {x:f.x+f.w/2, y:f.y+i*hh+hh/2+5, 'text-anchor':'middle',
+                    'font-size':16, fill:'#7d7870', 'font-family':'sans-serif'}, gFix).textContent = s;
+      });
+    }
+    if(f.l){
+      const t = el('text', {x:f.x+f.w/2, y:f.y+f.h/2+5, 'text-anchor':'middle',
+                  'font-size':Math.min(15, f.w/(f.l.length*0.72)), fill:'#7d7870', 'font-family':'sans-serif'}, gFix);
+      t.textContent = f.l;
+    }
+  });
+  // washbasin bowl + WC pan + shower screen
+  el('ellipse', {cx:945, cy:130, rx:23, ry:17, fill:'#fdfcfa', stroke:'#8f8a80', 'stroke-width':1.3}, gFix);
+  // shower screen (duschvägg) around the corner cubicle
+  el('line', {x1:885, y1:0,  x2:885, y2:90, stroke:'#5f8ea3', 'stroke-width':4}, gFix);
+  el('line', {x1:885, y1:90, x2:975, y2:90, stroke:'#5f8ea3', 'stroke-width':4}, gFix);
+  el('path', {d:'M 406 485 L 505 545', stroke:'#8f8a80', 'stroke-width':1.4, fill:'none'}, gFix);
+  // hob + sink detail on the kitchen run
+  [[120,505],[152,505],[120,530],[152,530]].forEach(p =>
+    el('circle', {cx:p[0], cy:p[1], r:9, fill:'none', stroke:'#a9a49a', 'stroke-width':1.3}, gFix));
+  el('rect', {x:292, y:497, width:44, height:38, rx:4, fill:'none', stroke:'#a9a49a', 'stroke-width':1.3}, gFix);
+  el('rect', {x:342, y:497, width:44, height:38, rx:4, fill:'none', stroke:'#a9a49a', 'stroke-width':1.3}, gFix);
+
+  // room labels
+  const labels = [
+    {t:'VARDAGSRUM', s:'living',  x:12,  y:26},
+    {t:'KÖK',        s:'kitchen', x:12,  y:452},
+    {t:'SOVRUM',     s:'bedroom', x:478, y:26},
+    {t:'WC/D',       s:'bath',    x:820, y:340},
+    {t:'ENTRÉ',      s:'hall',    x:478, y:411}
+  ];
+  labels.forEach(L => {
+    el('text', {x:L.x, y:L.y, 'font-size':17, fill:'#b4afa5',
+                'letter-spacing':1.4, 'font-family':'sans-serif'}, gLabel).textContent = L.t;
+    el('text', {x:L.x, y:L.y+16, 'font-size':13, fill:'#c7c2b8',
+                'font-family':'sans-serif'}, gLabel).textContent = L.s;
+  });
+
+  // overall dimensions + scale bar
+  const dline = (x1,y1,x2,y2,txt,tx,ty,rot) => {
+    el('line', {x1,y1,x2,y2, stroke:'#8e8880', 'stroke-width':1.2}, gDim);
+    const horiz = (y1 === y2);
+    [[x1,y1],[x2,y2]].forEach(p => el('line', {
+      x1: p[0] - (horiz?0:6), y1: p[1] - (horiz?6:0),
+      x2: p[0] + (horiz?0:6), y2: p[1] + (horiz?6:0),
+      stroke:'#8e8880', 'stroke-width':1.2}, gDim));
+    const t = el('text', {x:tx, y:ty, 'text-anchor':'middle', 'font-size':16, fill:'#8e8880', 'font-family':'sans-serif'}, gDim);
+    if(rot) t.setAttribute('transform', `rotate(-90 ${tx} ${ty})`);
+    t.textContent = txt;
+  };
+  dline(0,-46, W,-46, (W/100).toFixed(2)+' m', W/2, -53);
+  dline(-52,0, -52,H, (H/100).toFixed(2)+' m', -58, H/2, true);
+  ['0','1','2','3','4','5 m'].forEach((s,i) => {
+    if(i<5) el('rect', {x:i*100, y:H+46, width:100, height:9, fill:i%2?'#fff':'#2b2f34',
+                        stroke:'#2b2f34', 'stroke-width':1}, gDim);
+    el('text', {x:i*100, y:H+42, 'text-anchor':'middle', 'font-size':14, fill:'#8e8880',
+                'font-family':'sans-serif'}, gDim).textContent = s;
+  });
+
+  gGrid.style.display = opt.grid ? '' : 'none';
+  gFix.style.display  = opt.fix  ? '' : 'none';
+  gDim.style.display  = opt.dim  ? '' : 'none';
+}
+
+/* ---------------------------------------------------------------
+   COLLISION  (SAT: rotated rect vs axis-aligned obstacles)
+----------------------------------------------------------------*/
+function cornersOf(it){
+  const r = it.rot*Math.PI/180, c = Math.cos(r), s = Math.sin(r), hw = it.w/2, hd = it.d/2;
+  return [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]]
+    .map(p => [it.x + p[0]*c - p[1]*s, it.y + p[0]*s + p[1]*c]);
+}
+function rectPoly(r){ return [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]]; }
+function polysOverlap(A,B){
+  for(const poly of [A,B]){
+    for(let i=0;i<poly.length;i++){
+      const p1 = poly[i], p2 = poly[(i+1)%poly.length];
+      const ax = -(p2[1]-p1[1]), ay = p2[0]-p1[0];
+      let minA=Infinity,maxA=-Infinity,minB=Infinity,maxB=-Infinity;
+      for(const p of A){const d=p[0]*ax+p[1]*ay; if(d<minA)minA=d; if(d>maxA)maxA=d;}
+      for(const p of B){const d=p[0]*ax+p[1]*ay; if(d<minB)minB=d; if(d>maxB)maxB=d;}
+      if(maxA <= minB+0.5 || maxB <= minA+0.5) return false;
+    }
+  }
+  return true;
+}
+function clashes(it){
+  const P = cornersOf(it);
+  for(const p of P) if(p[0] < -0.5 || p[0] > W+0.5 || p[1] < -0.5 || p[1] > H+0.5) return true;
+  for(const w of WALLS) if(polysOverlap(P, rectPoly(w))) return true;
+  // built-ins always block, even when hidden for clarity - they cannot be moved
+  for(const f of FIX) if(polysOverlap(P, rectPoly(f))) return true;
+  return false;
+}
+
+/* ---------------------------------------------------------------
+   ITEM RENDERING
+----------------------------------------------------------------*/
+function renderItems(){
+  const g = document.getElementById('gItems');
+  g.textContent = '';
+  const sorted = items.slice().sort((a,b) => a.z - b.z);
+  sorted.forEach(it => {
+    const bad = clashes(it);
+    const grp = el('g', {transform:`translate(${it.x} ${it.y}) rotate(${it.rot})`,
+                         'data-id':it.id, style:'cursor:move'}, g);
+    const stroke = bad ? '#c0442f' : (selected === it.id ? '#3f6b8a' : '#7d8792');
+    const sw = (selected === it.id || bad) ? 3 : 1.6;
+    if(it.shape === 'round'){
+      el('circle', {cx:0, cy:0, r:it.w/2, fill:it.color, 'fill-opacity':it.rug?0.55:0.92,
+                    stroke, 'stroke-width':sw}, grp);
+    } else {
+      el('rect', {x:-it.w/2, y:-it.d/2, width:it.w, height:it.d, rx:it.rug?2:5,
+                  fill:it.color, 'fill-opacity':it.rug?0.5:0.92, stroke, 'stroke-width':sw,
+                  'stroke-dasharray':it.rug?'9 6':''}, grp);
+      // front indicator for seating / desks so orientation is readable
+      if(/sofa|armchair|bed|desk|tv bench|bench|chair/i.test(it.name) && !it.rug){
+        el('line', {x1:-it.w/2+6, y1:it.d/2-8, x2:it.w/2-6, y2:it.d/2-8,
+                    stroke:'#5b636c', 'stroke-width':2, 'stroke-linecap':'round', opacity:0.55}, grp);
+      }
+    }
+    if(it.rug){
+      el('text', {x:-it.w/2+10, y:-it.d/2+20, 'font-size':14, fill:'#a79c88',
+                  'font-family':'sans-serif', 'pointer-events':'none'}, grp).textContent = it.name;
+    } else if(it.w >= 55 && it.d >= 28){
+      const fs = Math.max(11, Math.min(17, it.w/7));
+      el('text', {x:0, y:4, 'text-anchor':'middle', 'font-size':fs, fill:'#3c4249',
+                  'font-family':'sans-serif', 'pointer-events':'none'}, grp).textContent = it.name;
+      if(it.d >= 55)
+        el('text', {x:0, y:4+fs, 'text-anchor':'middle', 'font-size':fs*0.78, fill:'#7a8189',
+                    'font-family':'sans-serif', 'pointer-events':'none'}, grp).textContent = `${it.w}×${it.d}`;
+    }
+  });
+}
+
+/* ---------------------------------------------------------------
+   ADD / SELECT / EDIT
+----------------------------------------------------------------*/
+function addItem(name, w, d, shape, x, y, rot){
+  const it = {
+    id: seq++, name, w, d, shape: shape || 'rect',
+    x: x !== undefined ? x : 190 + (items.length % 5) * 18,
+    y: y !== undefined ? y : 240 + (items.length % 5) * 18,
+    rot: rot || 0,
+    color: COLOR[name] || '#dcd8d0',
+    rug: /^rug/i.test(name),
+    z: /^rug/i.test(name) ? 0 : 10 + items.length
+  };
+  items.push(it);
+  select(it.id);
+  renderItems();
+  return it;
+}
+function byId(id){ return items.find(i => i.id === id); }
+function select(id){ selected = id; renderItems(); inspector(); }
+
+function inspector(){
+  const box = document.getElementById('inspector');
+  const it = byId(selected);
+  if(!it){
+    box.innerHTML = '<p class="empty">Nothing selected. Add a piece from the left, or click one on the plan.</p>';
+    return;
+  }
+  const bad = clashes(it);
+  box.innerHTML = `
+    <div class="field"><label>Piece</label><input type="text" id="fName" value="${it.name.replace(/"/g,'&quot;')}"></div>
+    <div class="field"><label>Width</label><input type="number" id="fW" value="${it.w}" min="10" max="600" step="1"></div>
+    <div class="field"><label>Depth</label><input type="number" id="fD" value="${it.d}" min="10" max="600" step="1"></div>
+    <div class="field"><label>Angle</label><input type="range" id="fR" value="${it.rot}" min="0" max="355" step="5"></div>
+    <div class="row" style="margin-bottom:8px">
+      <span class="badge">${it.rot}°</span>
+      <span class="badge">${((it.w*it.d)/10000).toFixed(2)} m²</span>
+      ${bad ? '<span class="badge warn">does not fit here</span>' : ''}
+    </div>
+    <div class="row">
+      <button class="btn" id="bRot">Rotate 90°</button>
+      <button class="btn" id="bDup">Duplicate</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn" id="bBack">Send back</button>
+      <button class="btn" id="bFront">Bring front</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <button class="btn danger" id="bDel" style="width:100%">Delete piece</button>
+    </div>`;
+
+  const upd = (k, v) => { it[k] = v; renderItems(); inspector(); };
+  document.getElementById('fName').oninput  = e => { it.name = e.target.value; renderItems(); };
+  document.getElementById('fW').onchange    = e => upd('w', Math.max(10, +e.target.value || 10));
+  document.getElementById('fD').onchange    = e => upd('d', Math.max(10, +e.target.value || 10));
+  document.getElementById('fR').oninput     = e => upd('rot', +e.target.value);
+  document.getElementById('bRot').onclick   = () => upd('rot', (it.rot + 90) % 360);
+  document.getElementById('bDup').onclick   = () => addItem(it.name, it.w, it.d, it.shape, it.x + 30, it.y + 30, it.rot);
+  document.getElementById('bBack').onclick  = () => upd('z', Math.min(...items.map(i => i.z)) - 1);
+  document.getElementById('bFront').onclick = () => upd('z', Math.max(...items.map(i => i.z)) + 1);
+  document.getElementById('bDel').onclick   = () => { items = items.filter(i => i.id !== it.id); selected = null; renderItems(); inspector(); };
+}
+
+/* ---------------------------------------------------------------
+   DRAGGING
+----------------------------------------------------------------*/
+let drag = null;
+function toSvg(evt){
+  const p = svg.createSVGPoint();
+  p.x = evt.clientX; p.y = evt.clientY;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+svg.addEventListener('pointerdown', e => {
+  const g = e.target.closest('g[data-id]');
+  if(!g){ selected = null; renderItems(); inspector(); return; }
+  const it = byId(+g.dataset.id);
+  const p = toSvg(e);
+  drag = {id: it.id, dx: p.x - it.x, dy: p.y - it.y};
+  select(it.id);
+  svg.setPointerCapture(e.pointerId);
+});
+svg.addEventListener('pointermove', e => {
+  if(!drag) return;
+  const it = byId(drag.id); if(!it) return;
+  const p = toSvg(e);
+  let nx = p.x - drag.dx, ny = p.y - drag.dy;
+  if(opt.snap && !e.shiftKey){ nx = Math.round(nx/5)*5; ny = Math.round(ny/5)*5; }
+  it.x = Math.round(nx); it.y = Math.round(ny);
+  renderItems();
+});
+svg.addEventListener('pointerup', e => {
+  if(drag){ drag = null; inspector(); }
+  if(svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+});
+
+document.addEventListener('keydown', e => {
+  if(/input|textarea/i.test(e.target.tagName)) return;
+  const it = byId(selected); if(!it) return;
+  const step = e.shiftKey ? 1 : 5;
+  const moves = {ArrowLeft:[-step,0], ArrowRight:[step,0], ArrowUp:[0,-step], ArrowDown:[0,step]};
+  if(moves[e.key]){ it.x += moves[e.key][0]; it.y += moves[e.key][1]; renderItems(); inspector(); e.preventDefault(); }
+  else if(e.key === 'r' || e.key === 'R'){ it.rot = (it.rot + 90) % 360; renderItems(); inspector(); }
+  else if(e.key === 'Delete' || e.key === 'Backspace'){ items = items.filter(i => i.id !== it.id); selected = null; renderItems(); inspector(); e.preventDefault(); }
+  else if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd'){ addItem(it.name, it.w, it.d, it.shape, it.x+30, it.y+30, it.rot); e.preventDefault(); }
+});
+
+/* ---------------------------------------------------------------
+   CATALOGUE UI
+----------------------------------------------------------------*/
+(function buildCatalog(){
+  const host = document.getElementById('catalog');
+  CATALOG.forEach(grp => {
+    const box = document.createElement('div'); box.className = 'cat-group';
+    const h = document.createElement('p'); h.className = 'gname'; h.textContent = grp.g; box.appendChild(h);
+    grp.items.forEach(([name,w,d,shape]) => {
+      const b = document.createElement('button');
+      b.className = 'item';
+      b.innerHTML = `<span style="display:flex;align-items:center;gap:6px">
+        <span class="swatch" style="background:${grp.c}"></span>${name}</span>
+        <span class="dim">${shape === 'round' ? 'Ø'+w : w+'×'+d}</span>`;
+      b.onclick = () => addItem(name, w, d, shape);
+      box.appendChild(b);
+    });
+    host.appendChild(box);
+  });
+})();
+document.getElementById('cAdd').onclick = () => addItem(
+  document.getElementById('cName').value || 'Custom',
+  Math.max(10, +document.getElementById('cW').value || 100),
+  Math.max(10, +document.getElementById('cD').value || 60)
+);
+
+/* ---------------------------------------------------------------
+   AREAS
+----------------------------------------------------------------*/
+(function areas(){
+  const t = document.getElementById('areas');
+  let total = 0;
+  ROOMS.forEach(r => {
+    const a = r.w * r.h / 10000; total += a;
+    t.insertAdjacentHTML('beforeend',
+      `<tr><td>${r.n}</td><td>${a.toFixed(1)} m²</td></tr>`);
+  });
+  t.insertAdjacentHTML('beforeend',
+    `<tr><td>closets + partitions</td><td>${(54 - total).toFixed(1)} m²</td></tr>
+     <tr><td style="color:var(--ink);font-weight:600">stated area</td><td style="font-weight:600">54.0 m²</td></tr>`);
+})();
+
+/* ---------------------------------------------------------------
+   TOGGLES, PRESETS, EXPORT
+----------------------------------------------------------------*/
+function toggle(btnId, key, groupId){
+  const b = document.getElementById(btnId);
+  b.onclick = () => {
+    opt[key] = !opt[key];
+    b.setAttribute('aria-pressed', String(opt[key]));
+    if(groupId) document.getElementById(groupId).style.display = opt[key] ? '' : 'none';
+    renderItems();
+  };
+}
+toggle('tGrid','grid','gGrid');
+toggle('tFix','fix','gFix');
+toggle('tDim','dim','gDim');
+toggle('tSnap','snap');
+
+const PRESETS = {
+  A: [ // sofa backing the living-room window, dining by the patio door
+    ['Rug 200x300',200,300,'rect',200,160,90],
+    ['Sofa 3-seat',220,90,'rect',200,80,0],
+    ['Coffee table',110,60,'rect',200,190,0],
+    ['TV bench',180,40,'rect',200,280,0],
+    ['Armchair',80,85,'rect',330,175,270],
+    ['Bookshelf',80,30,'rect',350,20,0],
+    ['Plant',50,50,'round',40,60],
+    ['Table 4 seats',120,80,'rect',210,395,0],
+    ['Chair',45,50,'rect',180,340,0],['Chair',45,50,'rect',240,340,180],
+    ['Chair',45,50,'rect',180,450,0],['Chair',45,50,'rect',240,450,180],
+    ['Bed 160x200',160,200,'rect',698,190,90],
+    ['Nightstand',40,40,'rect',775,85,0],['Nightstand',40,40,'rect',775,295,0],
+    ['Dresser',100,45,'rect',620,348,0],
+    ['Shoe cabinet',80,30,'rect',700,402,0]
+  ],
+  B: [ // sofa against the partition, round table, bed under the bedroom window
+    ['Rug 160x230',160,230,'rect',180,120,90],
+    ['Sofa 2-seat',165,90,'rect',310,120,90],
+    ['TV bench',180,40,'rect',30,120,90],
+    ['Armchair',80,85,'rect',170,255,180],
+    ['Side table',45,45,'round',290,255],
+    ['Round table Ø110',110,110,'round',195,395],
+    ['Chair',45,50,'rect',195,315,0],['Chair',45,50,'rect',195,455,180],
+    ['Chair',45,50,'rect',115,395,270],['Chair',45,50,'rect',275,395,90],
+    ['Bed 160x200',160,200,'rect',600,112,0],
+    ['Nightstand',40,40,'rect',500,25,0],['Nightstand',40,40,'rect',700,25,0],
+    ['Desk',120,60,'rect',740,300,90],
+    ['Desk chair',55,55,'rect',680,300,90],
+    ['Bench',100,40,'rect',720,405,0]
+  ]
+};
+function loadPreset(key){
+  items = []; seq = 1; selected = null;
+  (PRESETS[key] || []).forEach(p => addItem(p[0], p[1], p[2], p[3], p[4], p[5], p[6]));
+  selected = null; renderItems(); inspector();
+}
+document.getElementById('pA').onclick = () => loadPreset('A');
+document.getElementById('pB').onclick = () => loadPreset('B');
+document.getElementById('pEmpty').onclick = () => { items = []; selected = null; renderItems(); inspector(); };
+
+document.getElementById('ioSave').onclick = () => {
+  const t = document.getElementById('io');
+  t.value = JSON.stringify(packLayout());
+  t.select();
+  try{ navigator.clipboard.writeText(t.value); }catch(err){ /* selection is enough */ }
+};
+document.getElementById('ioLoad').onclick = () => {
+  try{ unpackLayout(JSON.parse(document.getElementById('io').value)); }
+  catch(err){ alert('That does not look like a saved layout.'); }
+};
+
+/* ---------------------------------------------------------------
+   SAVE AS IMAGE  - renders to a picture and shows it, so it works
+   even where a browser blocks automatic downloads (phones, sandboxes)
+----------------------------------------------------------------*/
+const overlay  = document.getElementById('overlay');
+const outImg   = document.getElementById('outImg');
+const outDl    = document.getElementById('outDl');
+document.getElementById('outClose').onclick = () => overlay.classList.remove('on');
+overlay.onclick = e => { if(e.target === overlay) overlay.classList.remove('on'); };
+
+function planSvgString(){
+  const clone = svg.cloneNode(true);
+  clone.setAttribute('xmlns', SVGNS);
+  clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+  clone.setAttribute('width', 2320);
+  clone.setAttribute('height', 1460);
+  clone.removeAttribute('style');
+  const bg = document.createElementNS(SVGNS,'rect');
+  bg.setAttribute('x',-80); bg.setAttribute('y',-80);
+  bg.setAttribute('width',1160); bg.setAttribute('height',730); bg.setAttribute('fill','#ffffff');
+  clone.insertBefore(bg, clone.firstChild);
+  return new XMLSerializer().serializeToString(clone);
+}
+function showImage(src, name){
+  outImg.src = src;
+  outDl.href = src;
+  outDl.setAttribute('download', name);
+  overlay.classList.add('on');
+}
+document.getElementById('dl').onclick = () => {
+  const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(planSvgString());
+  const img = new Image();
+  img.onload = () => {
+    try{
+      const c = document.createElement('canvas');
+      c.width = 2320; c.height = 1460;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      showImage(c.toDataURL('image/png'), 'lgh1104-layout.png');
+    }catch(err){
+      showImage(svgUrl, 'lgh1104-layout.svg');   // canvas blocked: hand over the vector instead
+    }
+  };
+  img.onerror = () => showImage(svgUrl, 'lgh1104-layout.svg');
+  img.src = svgUrl;
+};
+document.getElementById('pr').onclick = () => window.print();
+
+/* ---------------------------------------------------------------
+   ZOOM
+----------------------------------------------------------------*/
+const ZOOMS = [1, 1.4, 2, 3];
+let zi = 0;
+function applyZoom(){
+  document.documentElement.style.setProperty('--zoom', ZOOMS[zi]);
+  document.getElementById('zLbl').textContent = Math.round(ZOOMS[zi]*100) + '%';
+}
+document.getElementById('zIn').onclick  = () => { zi = Math.min(ZOOMS.length-1, zi+1); applyZoom(); };
+document.getElementById('zOut').onclick = () => { zi = Math.max(0, zi-1); applyZoom(); };
+applyZoom();
+
+/* ---------------------------------------------------------------
+   SHARE LINK  - the whole layout travels in the address
+----------------------------------------------------------------*/
+function packLayout(){
+  return items.map(i => [i.name, i.w, i.d, i.shape, Math.round(i.x), Math.round(i.y), i.rot]);
+}
+function unpackLayout(data){
+  items = []; seq = 1; selected = null;
+  data.forEach(p => addItem(p[0], p[1], p[2], p[3], p[4], p[5], p[6]));
+  selected = null; renderItems(); inspector();
+}
+function shareUrl(){
+  const code = encodeURIComponent(JSON.stringify(packLayout()));
+  return location.href.split('#')[0] + '#p=' + code;
+}
+document.getElementById('shLink').onclick = async () => {
+  const url = shareUrl();
+  const msg = document.getElementById('shMsg');
+  try{
+    if(navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){
+      await navigator.share({title:'LGH 1104 layout', url});
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    msg.innerHTML = '<b>Link copied.</b> Paste it anywhere - it reopens this exact arrangement.';
+  }catch(err){
+    msg.innerHTML = 'Copy this link:<br><textarea readonly style="height:70px">' + url + '</textarea>';
+  }
+};
+
+/* ---------------------------------------------------------------
+   FILE SAVE / OPEN
+----------------------------------------------------------------*/
+document.getElementById('ioFile').onclick = () => {
+  const data = 'data:application/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(packLayout()));
+  const a = document.createElement('a');
+  a.href = data; a.download = 'lgh1104-layout.json';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+document.getElementById('ioPick').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => { try{ unpackLayout(JSON.parse(r.result)); }catch(err){ alert('That file is not a saved layout.'); } };
+  r.readAsText(f);
+};
+
+/* ---------------------------------------------------------------
+   GO
+----------------------------------------------------------------*/
+drawPlan();
+(function boot(){
+  const m = location.hash.match(/^#p=(.*)$/);
+  if(m){
+    try{ unpackLayout(JSON.parse(decodeURIComponent(m[1]))); return; }
+    catch(err){ /* fall through to the default layout */ }
+  }
+  loadPreset('A');
+})();
+</script>
+</body>
+</html>
